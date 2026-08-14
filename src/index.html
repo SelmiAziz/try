@@ -1304,68 +1304,57 @@ canvas{display:block}
 
 <script type="module">
 
-/* ========================================================================
-   GAME ARCHITECTURE — MONOLITHIC BUILD
-   ========================================================================
+/* ============================================================================
+   MONOLITHIC GAME BUILD — ORGANIZED AS FUTURE MODULES
+   ============================================================================
 
-   This HTML intentionally remains a single-file build for now.
+   Questo file rimane VOLUTAMENTE un unico HTML.
 
-   The code below is organized as "virtual files" so it can later be split
-   without redesigning the game:
+   I blocchi qui sotto corrispondono alla futura struttura:
 
-     /src/core/
-       constants.js
-       renderer.js
-       loading.js
-       performance.js
+   src/
+   ├── main.js
+   ├── classes/
+   │   ├── Character.js
+   │   ├── Player.js
+   │   └── NPC.js
+   ├── config/
+   │   ├── characters.config.js
+   │   └── world.config.js
+   ├── utils/
+   │   └── modelUtils.js
+   ├── core/
+   │   ├── renderer.js
+   │   ├── input.js
+   │   ├── loading.js
+   │   └── performance.js
+   ├── world/
+   │   ├── Road.js
+   │   ├── Barriers.js
+   │   ├── Garden.js
+   │   └── WorldProps.js
+   ├── systems/
+   │   ├── CollisionSystem.js
+   │   ├── MissionSystem.js
+   │   └── InteractionSystem.js
+   └── ui/
+       └── GameUI.js
 
-     /src/world/
-       environment.js
-       road.js
-       road-markings.js
-       sidewalks.js
-       barriers.js
-       garden.js
-       buildings.js
-       props.js
-
-     /src/actors/
-       player.js
-       npc.js
-       vehicles.js
-
-     /src/systems/
-       collision.js
-       interaction.js
-       mission.js
-       doors.js
-       inventory.js
-       animation.js
-
-     /src/ui/
-       hud.js
-       minimap.js
-       settings.js
-       editors.js
-
-     /src/main.js
-       boot.js
-       game-loop.js
-
-   IMPORTANT:
-   - Runtime behavior is intentionally preserved.
-   - Declaration order is preserved where changing it could trigger TDZ
-     ("can't access lexical declaration before initialization") problems.
-   - This pass focuses on architecture/readability, not graphics/FPS tuning.
-   ======================================================================== */
+   IMPORTANTE:
+   - nessuna modifica intenzionale al risultato visivo;
+   - nessuna modifica intenzionale a FPS/timing;
+   - nessuna modifica intenzionale a gameplay/collisioni;
+   - l'ordine delle dichiarazioni rimane invariato per evitare errori TDZ.
+   ============================================================================ */
 
 
 
 
-// ============================================================================
-// VIRTUAL FILE: /src/core/dependencies.js
-// External engine imports and loader dependencies.
-// ============================================================================
+/* ============================================================================
+   [CORE / DEPENDENCIES]
+   Futuro: src/core/dependencies.js
+   Three.js, GLTFLoader e import dei moduli già esistenti.
+   ============================================================================ */
 import * as THREE from "three";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js";
 
@@ -1374,6 +1363,13 @@ import { NPC } from "./classes/NPC.js";
 import { CHARACTER_CONFIGS, NPC_ORDER } from "./config/characters.config.js";
 
 
+
+
+/* ============================================================================
+   [CONFIG]
+   Futuro: src/config/world.config.js + src/config/game.config.js
+   Valori globali, tuning, dimensioni e configurazioni runtime.
+   ============================================================================ */
 const HUT_TUNING={
   cameraDistance:1.950,
   cameraHeight:5.350,
@@ -1412,7 +1408,14 @@ let editableWoman=null;
 let editableBaristaWoman=null;
  // activated when tiki_bar.glb is supplied
 
-    const ui=document.getElementById("ui");
+    
+
+/* ============================================================================
+   [UI / DOM REFERENCES]
+   Futuro: src/ui/GameUI.js
+   Solo riferimenti agli elementi HTML e stato UI.
+   ============================================================================ */
+const ui=document.getElementById("ui");
 const dialogue=document.getElementById("dialogue");
 const dialogueName=document.getElementById("dialogueName");
 const dialogueBody=document.getElementById("dialogueBody");
@@ -1451,12 +1454,20 @@ const loadingPercent=document.getElementById("loadingPercent");
 
 
 
-// ============================================================================
-// VIRTUAL FILE: /src/core/renderer.js
-// Scene, camera, WebGL renderer and global rendering setup.
-// ============================================================================
+/* ============================================================================
+   [CORE / RENDERER]
+   Futuro: src/core/renderer.js
+   Scene, camera, renderer, luci globali e configurazione grafica.
+   ============================================================================ */
 const scene=new THREE.Scene();
 
+
+
+/* ============================================================================
+   [WORLD / WORLD PROPS]
+   Futuro: src/world/WorldProps.js
+   Registry degli asset ambientali: hut, palme, sedie, desk, kit, props.
+   ============================================================================ */
 const COASTAL_ASSETS={
   hut:null,
   smallHut:null,
@@ -2627,10 +2638,11 @@ function initReferenceLineEditor(){
 // ============================================================
 
 
-// ============================================================================
-// VIRTUAL FILE: /src/systems/mission.js
-// Mission/task state, progression rules, warnings and task boundaries.
-// ============================================================================
+/* ============================================================================
+   [SYSTEMS / MISSIONS]
+   Futuro: src/systems/MissionSystem.js
+   Stato missione, stage, cutscene, warning, progressione e task boundary.
+   ============================================================================ */
 const QUEST={
   stage:"talk_police",
   firstHutRevealDone:false,
@@ -3117,9 +3129,10 @@ function findBarricadeByName(name){
 }
 
 
-// ---- barriers/placement.js --------------------------------------------------
-// Barricade placement along the road curve. Visual source and placement are
-// deliberately separated so the visual model can be swapped independently.
+
+// ----------------------------------------------------------------------------
+// world/Barriers.js :: road-curve barricade placement
+// ----------------------------------------------------------------------------
 function buildStaticGateBarricades(){
   let left=
     findBarricadeByName("beach_barricade_segment_78");
@@ -3561,10 +3574,11 @@ function initGardenGateEditor(){
 
 
 
-// ============================================================================
-// VIRTUAL FILE: /src/world/garden-gate.js
-// Garden gate loading, leaf setup, editing and gate collisions.
-// ============================================================================
+/* ============================================================================
+   [WORLD / GARDEN GATE]
+   Futuro: parte di src/world/Garden.js
+   Caricamento e configurazione del cancello del garden.
+   ============================================================================ */
 function loadGardenGate(){
   loadGLBFromCandidates(
     ["../assets/models/doorGarden.glb","./doorGarden(1).glb"],
@@ -4155,10 +4169,11 @@ updateSettingReadouts();
 
 
 
-// ============================================================================
-// VIRTUAL FILE: /src/systems/collision.js
-// Lightweight collision world, static/dynamic collider registration and debug.
-// ============================================================================
+/* ============================================================================
+   [SYSTEMS / COLLISION]
+   Futuro: src/systems/CollisionSystem.js
+   Collisioni statiche/dinamiche, spatial filtering, debug e resolve movement.
+   ============================================================================ */
 const LIGHT_COLLISION={
   enabled:true,
   playerRadius:.437,
@@ -5223,9 +5238,10 @@ function lcAddImportantProps(){
 
 
 
-// ---- collision/barriers.js --------------------------------------------------
-// Collision representation for barricades. Visual complexity does not leak
-// into collision complexity.
+
+// ----------------------------------------------------------------------------
+// systems/CollisionSystem.js :: barrier collision adapters
+// ----------------------------------------------------------------------------
 function lcBuildBarricadeFromVisual(){
   LIGHT_COLLISION.static=
     LIGHT_COLLISION.static.filter(
@@ -5449,10 +5465,11 @@ document.body.appendChild(renderer.domElement);
 
 
 
-// ============================================================================
-// VIRTUAL FILE: /src/core/performance.js
-// Runtime scheduling, culling and low-cost performance helpers.
-// ============================================================================
+/* ============================================================================
+   [CORE / PERFORMANCE]
+   Futuro: src/core/performance.js
+   Scheduler, culling, cache e strumenti di performance.
+   ============================================================================ */
 const MAX_PERF={
   interaction:0,fx:0,water:0,cars:0,girl:0,collision:0,visibility:0,npc:0,lights:0,
   farDecor:[],
@@ -5532,9 +5549,6 @@ function maxPerfRootLocalBounds(root){
   return result;
 }
 
-
-// ---- core/instancing.js -----------------------------------------------------
-// Shared static-instancing adapter used by repeated world props.
 function maxPerfBuildInstancedGLB(
   sourceRoot,
   rootMatrices,
@@ -5971,10 +5985,11 @@ const keys={};
 
 
 
-// ============================================================================
-// VIRTUAL FILE: /src/systems/inventory.js
-// Inventory state, collectible presentation and inventory rendering.
-// ============================================================================
+/* ============================================================================
+   [SYSTEMS / INVENTORY]
+   Futuro: parte di src/systems/InteractionSystem.js o InventorySystem.js.
+   Stato inventario, pickup e rendering elementi raccolti.
+   ============================================================================ */
 const INVENTORY={
   open:false,
   items:[]
@@ -6773,10 +6788,11 @@ addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 
 
 
-// ============================================================================
-// VIRTUAL FILE: /src/world/environment.js
-// Global environment dimensions, materials and architectural world setup.
-// ============================================================================
+/* ============================================================================
+   [WORLD / ENVIRONMENT CONFIG]
+   Futuro: src/config/world.config.js
+   Misure dell'ambiente, edifici, porte, stanze e coordinate base.
+   ============================================================================ */
 const SCENE_ENV_CONFIG={
   roadWidth:66,
   roadDepth:20,
@@ -6822,6 +6838,13 @@ function makeBox(name,w,h,d,x,y,z,color){
 
 
 
+
+
+/* ============================================================================
+   [UTILS / MODEL + THREE HELPERS]
+   Futuro: src/utils/modelUtils.js
+   Funzioni generiche per texture, GLB, materiali, bounds, fitting e geometrie.
+   ============================================================================ */
 function makeTiledTexture(path,repeatX,repeatY){
   const tex=textureLoader.load(path);
   tex.wrapS=THREE.RepeatWrapping;
@@ -7099,10 +7122,11 @@ function makeStripAlongCurve(name,curve,offsetA,offsetB,y,material,segments=320,
 
 
 
-// ============================================================================
-// VIRTUAL FILE: /src/world/road.js
-// U-road geometry, road strips, sidewalks, curbs and road-space definitions.
-// ============================================================================
+/* ============================================================================
+   [WORLD / ROAD]
+   Futuro: src/world/Road.js
+   Curva stradale, asfalto, corsie, marciapiedi, bordi e segnaletica.
+   ============================================================================ */
 const U_X=88;
 const U_FRONT_Z=35;
 const U_BACK_Z=-30;
@@ -7230,10 +7254,11 @@ makeFlatCurveBorder('u_road_garden_curb_clean',uRoadCurve,11,.072,.18,curbMat);
 
 
 
-// ============================================================================
-// VIRTUAL FILE: /src/world/world-boundary.js
-// Far-road/world-limit presentation and unexplored-area boundary systems.
-// ============================================================================
+/* ============================================================================
+   [WORLD / WORLD BOUNDARY]
+   Futuro: parte di src/world/Road.js
+   Limiti visivi della strada e confine della zona esplorabile.
+   ============================================================================ */
 const INFINITE_ROAD={
   group:new THREE.Group(),
   built:false,
@@ -7286,12 +7311,6 @@ scene.add(UNEXPLORED_MIRAGE.group);
 scene.add(UNEXPLORED_MIRAGE.approachGroup);
 
 // Shared road marking material: must exist before the mirage road is built.
-
-
-// ============================================================================
-// VIRTUAL FILE: /src/world/road-markings.js
-// Lane markings, crosswalks and road-surface visual helpers.
-// ============================================================================
 const roadMarkingMat=new THREE.MeshStandardMaterial({
   color:0xf2f0e7,
   roughness:.78,
@@ -8207,10 +8226,11 @@ function hideLegacyBeachTerrain(){
 
 
 
-// ============================================================================
-// VIRTUAL FILE: /src/world/barriers.js
-// Procedural fences, concrete barricades, instancing and barrier placement.
-// ============================================================================
+/* ============================================================================
+   [WORLD / BARRIERS]
+   Futuro: src/world/Barriers.js
+   Fence procedurali, barricade in cemento, InstancedMesh e loro placement.
+   ============================================================================ */
 // ============================================================
 // PROCEDURAL FENCE / BARRICADE TEST
 // Rebuilt from the proportions of the supplied GLBs.
@@ -8225,9 +8245,6 @@ function hideLegacyBeachTerrain(){
 // so repeated rows can be rendered with one InstancedMesh batch.
 // ============================================================
 
-
-// ---- barriers/geometry.js ---------------------------------------------------
-// Pure geometry construction utilities. No scene ownership in this subsection.
 function mergeBoxParts(parts){
   const positions=[];
   const normals=[];
@@ -9807,10 +9824,11 @@ addDoorGapSeals('pub_door',SCENE_ENV_CONFIG.rightRoomCenterX,0x09090c);
 
 
 
-// ============================================================================
-// VIRTUAL FILE: /src/systems/doors.js
-// Sliding doors, entry transitions and door-driven scene state.
-// ============================================================================
+/* ============================================================================
+   [SYSTEMS / DOORS]
+   Futuro: parte di src/systems/InteractionSystem.js
+   Porte scorrevoli, transizioni e logica ingresso/uscita.
+   ============================================================================ */
 function updateSlidingDoors(){
   for(const door of Object.values(SLIDING_DOORS)){
     door.openAmount=0;
@@ -10056,6 +10074,13 @@ function hideDialogue(){
 }
 
 
+
+
+/* ============================================================================
+   [CLASSES / CHARACTERS]
+   Futuro: classes/Character.js + Player.js + NPC.js
+   Factory/context dei personaggi e configurazione runtime degli actor.
+   ============================================================================ */
 const characterContext = {
   scene,
   dialogueSystem: {
@@ -10064,6 +10089,11 @@ const characterContext = {
   }
 };
 
+
+
+// ----------------------------------------------------------------------------
+// classes/* :: character factory
+// ----------------------------------------------------------------------------
 function createCharacter(config) {
   return config.role === "player" || config.id === "player"
     ? new Player(config, characterContext)
@@ -10073,6 +10103,13 @@ function createCharacter(config) {
 const player = createCharacter(CHARACTER_CONFIGS.player);
 const npcs = NPC_ORDER.map((key) => createCharacter(CHARACTER_CONFIGS[key]));
 
+
+
+/* ============================================================================
+   [ACTORS / CHARACTER ANIMATION DATA]
+   Futuro: config/characters.config.js oppure sistema animazioni dedicato.
+   Pose, talk pose e parametri di animazione dei personaggi.
+   ============================================================================ */
 const POSES={
   player:{
     armX:.83,
@@ -11386,6 +11423,11 @@ const STREET_ASSETS={
 };
 
 
+
+
+// ----------------------------------------------------------------------------
+// utils/modelUtils.js :: generic GLB loading helpers
+// ----------------------------------------------------------------------------
 function loadGLBFromCandidates(paths,onLoad,onError){
   const candidates=Array.isArray(paths)?paths.filter(Boolean):[];
   let index=0;
@@ -11445,6 +11487,11 @@ const HUT_EXTERIOR={
 };
 
 
+
+
+// ----------------------------------------------------------------------------
+// utils/modelUtils.js :: material/model preparation helpers
+// ----------------------------------------------------------------------------
 function cloneMaterials(root){
   root.traverse((obj)=>{
     if(!obj.isMesh) return;
@@ -11879,10 +11926,11 @@ function buildFenceBehindHuts(){
 
 
 
-// ============================================================================
-// VIRTUAL FILE: /src/world/garden.js
-// Garden boundary, path/plaza layout, garden gate and event-area props.
-// ============================================================================
+/* ============================================================================
+   [WORLD / GARDEN]
+   Futuro: src/world/Garden.js
+   Fence garden, percorso, piazza, gate ed elementi evento.
+   ============================================================================ */
 const GARDEN_BOUNDARY_FENCE={
   group:null,
   offset:149.0,
@@ -11926,6 +11974,11 @@ function lcBuildGardenBoundaryFence(){
   }
 }
 
+
+
+// ----------------------------------------------------------------------------
+// world/Garden.js :: garden fence placement
+// ----------------------------------------------------------------------------
 function buildGardenBoundaryFence(){
   if(!hutFenceSource) return;
 
@@ -12299,6 +12352,13 @@ function tintPalm(model,type,index){
   });
 }
 
+
+
+/* ============================================================================
+   [WORLD / PROPS LOADERS]
+   Futuro: src/world/WorldProps.js
+   Loader e setup di props ambientali riutilizzabili.
+   ============================================================================ */
 function loadPalm(path,{name,type,x,z,height,rotation=0,index=0}){
   loadGLBFromCandidates(
     [path],
@@ -14797,10 +14857,11 @@ function getPlayerMapZone(){
 
 
 
-// ============================================================================
-// VIRTUAL FILE: /src/ui/minimap.js
-// Minimap rendering and current-zone visualization.
-// ============================================================================
+/* ============================================================================
+   [UI / GAME UI]
+   Futuro: src/ui/GameUI.js
+   Minimap, HUD, dialogue, prompt, settings e pannelli debug.
+   ============================================================================ */
 function drawMinimap(){
   if(!minimapCtx || !minimap || !player?.root) return;
 
@@ -15397,10 +15458,11 @@ function questIsPoliceTarget(target){
 
 
 
-// ============================================================================
-// VIRTUAL FILE: /src/systems/interaction.js
-// Context interaction targeting and player interaction dispatch.
-// ============================================================================
+/* ============================================================================
+   [SYSTEMS / INTERACTION]
+   Futuro: src/systems/InteractionSystem.js
+   Targeting, prompt, dialoghi contestuali e dispatch delle interazioni.
+   ============================================================================ */
 function updateInteraction(){
   if(!moduleInitializationComplete) return;
   currentTarget=null;
@@ -15987,10 +16049,12 @@ refreshPerformanceLightCache();
 
 
 
-// ============================================================================
-// VIRTUAL FILE: /src/main/game-loop.js
-// Main game loop. Only frame orchestration belongs here.
-// ============================================================================
+/* ============================================================================
+   [MAIN / GAME LOOP]
+   Futuro: src/main.js
+   Orchestrazione del frame: update sistemi -> camera -> render.
+   Il game loop non dovrebbe contenere logica specifica degli oggetti.
+   ============================================================================ */
 function animate(){
   requestAnimationFrame(animate);
 
@@ -16194,24 +16258,26 @@ document.getElementById("casinoThresholdPrint")?.addEventListener("click",()=>{
 
 
 /* ============================================================================
-   FUTURE EXTRACTION ORDER
+   EXTRACTION MAP — FUTURE STEP
    ============================================================================
 
-   When this monolithic build is eventually split, extract modules in this
-   order to minimize dependency problems:
+   Quando verranno creati i file veri, estrarre in questo ordine:
 
-   1. core/dependencies + pure utility functions
-   2. core/renderer + core/performance
-   3. world materials / environment constants
-   4. road + markings + sidewalks
-   5. barriers + garden + props
-   6. collision system
-   7. actors (player, NPCs, vehicles)
-   8. gameplay systems (interaction, doors, inventory, missions)
-   9. UI/editors
-  10. boot + game loop
+   1. utils/modelUtils.js
+   2. config/world.config.js
+   3. core/renderer.js
+   4. core/performance.js
+   5. world/Road.js
+   6. world/Barriers.js
+   7. world/Garden.js
+   8. world/WorldProps.js
+   9. systems/CollisionSystem.js
+  10. systems/InteractionSystem.js
+  11. systems/MissionSystem.js
+  12. ui/GameUI.js
+  13. main.js
 
-   Do not split by arbitrary line count. Split by ownership/responsibility.
+   Character.js, Player.js, NPC.js e characters.config.js sono già moduli separati.
    ============================================================================ */
 
 </script>
