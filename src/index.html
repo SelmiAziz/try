@@ -147,7 +147,7 @@ canvas{display:block}
     inset 0 0 34px rgba(82,120,190,.035);
   color:white;
   font-family:Arial,sans-serif;
-  backdrop-filter:blur(9px);
+  backdrop-filter:blur(4px);
   overflow:hidden;
 }
 #minimapPanel::after{
@@ -278,7 +278,7 @@ canvas{display:block}
   border-radius:14px;
   background:rgba(5,9,18,.88);
   box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 0 40px rgba(74,104,180,.05);
-  backdrop-filter:blur(10px);
+  backdrop-filter:blur(4px);
 }
 #loadingEyebrow{
   font-size:11px;
@@ -349,7 +349,7 @@ canvas{display:block}
   align-items:center;
   justify-content:center;
   background:rgba(3,6,12,.48);
-  backdrop-filter:blur(7px);
+  backdrop-filter:blur(3px);
 }
 #inventoryOverlay.open{display:flex}
 #inventoryPanel{
@@ -454,7 +454,7 @@ canvas{display:block}
   color:#eef3ff;
   font:12px/1.4 Arial,sans-serif;
   box-shadow:0 14px 38px rgba(0,0,0,.42);
-  backdrop-filter:blur(7px);
+  backdrop-filter:blur(3px);
   pointer-events:auto;
 }
 #cameraInfoTitle{
@@ -516,7 +516,7 @@ canvas{display:block}
   color:#eef3ff;
   font:12px/1.4 Arial,sans-serif;
   box-shadow:0 14px 38px rgba(0,0,0,.45);
-  backdrop-filter:blur(7px);
+  backdrop-filter:blur(3px);
   pointer-events:auto;
   user-select:none;
 }
@@ -605,7 +605,7 @@ canvas{display:block}
   color:#eef4ff;
   font:12px Arial,sans-serif;
   box-shadow:0 18px 52px rgba(0,0,0,.48);
-  backdrop-filter:blur(9px);
+  backdrop-filter:blur(4px);
 }
 #settingsPanel.open{display:block}
 #settingsTitle{
@@ -748,7 +748,7 @@ canvas{display:block}
   z-index:9798;
   display:none;
   background:rgba(2,8,18,.64);
-  backdrop-filter:blur(6px);
+  backdrop-filter:blur(3px);
 }
 #settingsBackdrop.open{display:block}
 #settingsPanel{
@@ -2454,7 +2454,6 @@ function rebuildReferenceLine(){
 
   mesh.name="editable_reference_line";
   mesh.position.copy(REFERENCE_LINE.center);
-  
   mesh.rotation.y=0;
   mesh.renderOrder=96;
   mesh.castShadow=false;
@@ -3807,6 +3806,7 @@ function questStartHutReveal(){
   setTimeout(()=>{
     QUEST.cutsceneActive=false;
     questShowWorldExclamation(false);
+    maxPerfCacheFarDecor();
     gameplayInputEnabled=true;
     cleanCameraReady=false;
     questSetStage("return_hut");
@@ -5272,7 +5272,7 @@ function hideUnwantedBeachWaveLines(){
 scene.background=new THREE.Color(0x02030b);
 scene.fog=new THREE.FogExp2(0x07101f,0.00072);
 
-function createNightStars(count=3200){
+function createNightStars(count=1600){
   const positions=[];
   for(let i=0;i<count;i++){
     const radius=260+Math.random()*620;
@@ -5308,7 +5308,7 @@ const moonMat=new THREE.MeshStandardMaterial({
   metalness:0
 });
 const moon=new THREE.Mesh(
-  new THREE.SphereGeometry(18,48,32),
+  new THREE.SphereGeometry(18,24,16),
   moonMat
 );
 moon.position.set(0,205,-185);
@@ -5345,9 +5345,45 @@ const renderer=new THREE.WebGLRenderer({
   antialias:true,
   powerPreference:"high-performance"
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,1.25));
+renderer.setPixelRatio(1);
 renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=false;
 document.body.appendChild(renderer.domElement);
+
+const MAX_PERF={
+  interaction:0,fx:0,water:0,cars:0,girl:0,collision:0,visibility:0,npc:0,lights:0,
+  farDecor:[],
+  interactionStep:1/12,
+  fxStep:1/20,
+  waterStep:1/24,
+  carsStep:1/30,
+  girlStep:1/30,
+  collisionStep:1/30,
+  visibilityStep:.35,
+  npcStep:1/24,
+  lightsStep:2
+};
+
+function maxPerfCacheFarDecor(){
+  MAX_PERF.farDecor.length=0;
+  scene.traverse(o=>{
+    if(o?.name==="distant_mountains_glb") MAX_PERF.farDecor.push(o);
+  });
+}
+
+function maxPerfFreeze(root){
+  if(!root) return;
+  root.traverse(o=>{
+    if(!o || o.isBone || o.isSkinnedMesh) return;
+    o.updateMatrix();
+    o.matrixAutoUpdate=false;
+    if(o.isMesh){
+      o.castShadow=false;
+      o.frustumCulled=true;
+    }
+  });
+}
+
 
 scene.add(new THREE.AmbientLight(0xffffff,1.48));
 const skyFill=new THREE.HemisphereLight(0xcfe3ff,0x665247,.92);
@@ -5485,7 +5521,7 @@ async function warmUpPlayerBehindLoading(done){
 
   let viewIndex=0;
   let viewFrame=0;
-  const framesPerView=8;
+  const framesPerView=2;
   const totalViewFrames=views.length*framesPerView;
 
   function renderFullSceneViews(){
@@ -5499,7 +5535,6 @@ async function warmUpPlayerBehindLoading(done){
   updateTaskBarrierSmoothTurn(1/60);
   tryFixConcretePatchNearChild();
   renderer.render(scene,camera);
-    renderer.render(scene,camera);
 
     viewFrame++;
     const doneFrames=viewIndex*framesPerView+viewFrame;
@@ -5528,7 +5563,7 @@ async function warmUpPlayerBehindLoading(done){
       return;
     }
 
-    const sideFrames=32;
+    const sideFrames=10;
     const squareSize=3.0;
     const totalFrames=sideFrames*4;
     let frame=0;
@@ -5595,7 +5630,7 @@ async function warmUpPlayerBehindLoading(done){
     camera.quaternion.copy(originalCamQuat);
 
     let settle=0;
-    const settleFrames=24;
+    const settleFrames=6;
 
     function settleStep(){
       updateWarmWorld();
@@ -6559,7 +6594,7 @@ function makeTiledTexture(path,repeatX,repeatY){
   tex.wrapT=THREE.RepeatWrapping;
   tex.repeat.set(repeatX,repeatY);
   tex.colorSpace=THREE.SRGBColorSpace;
-  tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   return tex;
 }
 
@@ -6747,7 +6782,7 @@ outdoorGrassTexture.wrapS=THREE.RepeatWrapping;
 outdoorGrassTexture.wrapT=THREE.RepeatWrapping;
 outdoorGrassTexture.repeat.set(84,360);
 outdoorGrassTexture.colorSpace=THREE.SRGBColorSpace;
-outdoorGrassTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+outdoorGrassTexture.anisotropy=Math.min(8,Math.min(4,renderer.capabilities.getMaxAnisotropy()));
 outdoorGrassTexture.needsUpdate=true;
 
 const grassMat=new THREE.MeshBasicMaterial({
@@ -7558,7 +7593,7 @@ beachTransitionTexture.wrapS=THREE.RepeatWrapping;
 beachTransitionTexture.wrapT=THREE.RepeatWrapping;
 beachTransitionTexture.repeat.set(1,1);
 beachTransitionTexture.colorSpace=THREE.SRGBColorSpace;
-beachTransitionTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+beachTransitionTexture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
 beachTransitionTexture.needsUpdate=true;
 const beachTransitionMat=new THREE.MeshStandardMaterial({
   map:beachTransitionTexture,
@@ -8374,19 +8409,19 @@ for(let i=0;i<4;i++){
   const poleR=makeBox(`right_pier_lamp_pole_r_${i}`,.18,3.8,.18,157.8,1.0,z,0x2f3138);
   rightPierGroup.add(poleL,poleR);
 
-  const lampL=new THREE.PointLight(0xffd6a0,.55,11,1.8);
+  const lampL=new THREE.PointLight(0xffd6a0,0,0,1.8);
   lampL.position.set(146.2,3.1,z);
   scene.add(lampL);
 
-  const lampR=new THREE.PointLight(0xffd6a0,.55,11,1.8);
+  const lampR=new THREE.PointLight(0xffd6a0,0,0,1.8);
   lampR.position.set(157.8,3.1,z);
   scene.add(lampR);
 }
 
-const beachUrbanGlowLeft=new THREE.PointLight(0xffe4bd,1.45,62,1.65);
+const beachUrbanGlowLeft=new THREE.PointLight(0xffe4bd,.85,36,1.65);
 beachUrbanGlowLeft.position.set(-42,8,64);
 scene.add(beachUrbanGlowLeft);
-const beachUrbanGlowRight=new THREE.PointLight(0xffe4bd,1.45,62,1.65);
+const beachUrbanGlowRight=new THREE.PointLight(0xffe4bd,.85,36,1.65);
 beachUrbanGlowRight.position.set(42,8,64);
 scene.add(beachUrbanGlowRight);
 
@@ -9207,6 +9242,7 @@ function loadArchitecturalDoorGLB({name,path,centerX,z,targetWidth,targetHeight}
       model.updateMatrixWorld(true);
 
       scene.add(model);
+      maxPerfFreeze(model);
     },
     undefined,
     (error)=>console.error(`Errore caricamento ${path}`,error)
@@ -9295,6 +9331,7 @@ function loadCasinoArtworkGLB({
       });
 
       scene.add(model);
+      maxPerfFreeze(model);
       CASINO_FRAME_EDITOR[casinoFrameKey(name)]=model;
       refreshCasinoFrameEditor(casinoFrameKey(name));
       console.info("Casino artwork loaded",name,path);
@@ -11816,7 +11853,7 @@ function prepareStaticGLB(root){
   });
 }
 
-function addLampGlow(parent,localPosition,intensity=2.0,distance=16,color=0xffe3ad){
+function addLampGlow(parent,localPosition,intensity=.7,distance=9,color=0xffe3ad){
   const glow=new THREE.PointLight(color,intensity,distance,2);
   glow.position.copy(localPosition);
   parent.add(glow);
@@ -15365,14 +15402,13 @@ function isInsideMainShopsPosition(pos){
 
 function updateFarDecorVisibility(){
   if(!player?.root) return;
-  const px=player.root.position.x, pz=player.root.position.z;
-  scene.traverse((obj)=>{
-    if(!obj?.name) return;
-    const farDecor=obj.name==='distant_mountains_glb';
-    if(!farDecor) return;
-    const dx=obj.position.x-px, dz=obj.position.z-pz;
-    obj.visible=(dx*dx+dz*dz)<460*460;
-  });
+  if(!MAX_PERF.farDecor.length) maxPerfCacheFarDecor();
+  const px=player.root.position.x,pz=player.root.position.z;
+  const maxSq=420*420;
+  for(const obj of MAX_PERF.farDecor){
+    const dx=obj.position.x-px,dz=obj.position.z-pz;
+    obj.visible=(dx*dx+dz*dz)<maxSq;
+  }
 }
 
 
@@ -15440,66 +15476,82 @@ function animate(){
   requestAnimationFrame(animate);
 
   const now=performance.now();
-  const perfDt=Math.min(
-    Math.max((now-(PERF_RUNTIME.lastFrame||now))/1000,0),
-    .05
-  );
+  const dt=Math.min(Math.max((now-(PERF_RUNTIME.lastFrame||now))/1000,0),.05);
   PERF_RUNTIME.lastFrame=now;
-  frameDt=perfDt;
+  frameDt=dt;
 
-  PERF_RUNTIME.npcAccumulator+=perfDt;
-  PERF_RUNTIME.minimapAccumulator+=perfDt;
-  PERF_RUNTIME.visibilityAccumulator+=perfDt;
-  PERF_RUNTIME.lightCacheRefreshAccumulator+=perfDt;
-  PERF_RUNTIME.editorAccumulator+=perfDt;
-  PERF_RUNTIME.tikiAnimAccumulator+=perfDt;
+  MAX_PERF.interaction+=dt;
+  MAX_PERF.fx+=dt;
+  MAX_PERF.water+=dt;
+  MAX_PERF.cars+=dt;
+  MAX_PERF.girl+=dt;
+  MAX_PERF.collision+=dt;
+  MAX_PERF.visibility+=dt;
+  MAX_PERF.npc+=dt;
+  MAX_PERF.lights+=dt;
 
-  updateInventoryToggle();
+  PERF_RUNTIME.minimapAccumulator+=dt;
+  PERF_RUNTIME.editorAccumulator+=dt;
+  PERF_RUNTIME.tikiAnimAccumulator+=dt;
 
   updatePlayer();
   updateSlidingDoors();
   updateDoorSceneTransitions();
-  updateStreetCar();
-  updateInfiniteRoadDecorCars(perfDt);
-  animateGirlWalk(perfDt);
-  lcUpdateDynamic(perfDt);
 
-  if(COLLISION_DEBUG.enabled){
-    updateCollisionDebugPlayer();
-    updateCollisionDebugDynamic();
+  if(MAX_PERF.cars>=MAX_PERF.carsStep){
+    const s=MAX_PERF.cars; MAX_PERF.cars=0;
+    updateStreetCar();
+    updateInfiniteRoadDecorCars(s);
   }
 
-  updateCoastalWater();
-  updateFishingBoat();
+  if(MAX_PERF.girl>=MAX_PERF.girlStep){
+    const s=MAX_PERF.girl; MAX_PERF.girl=0;
+    animateGirlWalk(s);
+  }
 
-  updateCollectibleSparkles();
-  updateSlotMachines(Math.min(slotClock.getDelta(),.05));
-  updateInteraction();
-
-  // Security Man + all standard NPC animations at 30Hz.
-  if(PERF_RUNTIME.npcAccumulator>=PERF_RUNTIME.npcStep){
-        PERF_RUNTIME.npcAccumulator%=PERF_RUNTIME.npcStep;
-
-    updateSecurityIdleFacing();
-
-    for(const npc of npcs){
-      if(npc?.root?.visible!==false){
-        updateNPC(npc);
-      }
+  if(MAX_PERF.collision>=MAX_PERF.collisionStep){
+    const s=MAX_PERF.collision; MAX_PERF.collision=0;
+    lcUpdateDynamic(s);
+    if(COLLISION_DEBUG.enabled){
+      updateCollisionDebugPlayer();
+      updateCollisionDebugDynamic();
     }
   }
 
-  // Tiki NPC animation is separate, also capped at 30Hz.
-  if(PERF_RUNTIME.tikiAnimAccumulator>=PERF_RUNTIME.tikiAnimStep){
-    const tikiDt=PERF_RUNTIME.tikiAnimAccumulator;
-    PERF_RUNTIME.tikiAnimAccumulator=0;
-    updateTikiNPCAnimations(tikiDt);
+  if(MAX_PERF.water>=MAX_PERF.waterStep){
+    MAX_PERF.water=0;
+    updateCoastalWater();
+    updateFishingBoat();
   }
 
-  // Refresh the performance visibility system regularly.
-  // This is important when entering/leaving the Toxic Man room.
-  if(PERF_RUNTIME.visibilityAccumulator>=PERF_RUNTIME.visibilityStep){
-    PERF_RUNTIME.visibilityAccumulator=0;
+  if(MAX_PERF.fx>=MAX_PERF.fxStep){
+    MAX_PERF.fx=0;
+    updateCollectibleSparkles();
+    updateSlotMachines(MAX_PERF.fxStep);
+  }
+
+  if(MAX_PERF.interaction>=MAX_PERF.interactionStep){
+    MAX_PERF.interaction=0;
+    updateInteraction();
+    updateInventoryToggle();
+  }
+
+  if(MAX_PERF.npc>=MAX_PERF.npcStep){
+    MAX_PERF.npc=0;
+    updateSecurityIdleFacing();
+    for(const npc of npcs){
+      if(npc?.root?.visible!==false) updateNPC(npc);
+    }
+  }
+
+  if(PERF_RUNTIME.tikiAnimAccumulator>=.05){
+    const s=PERF_RUNTIME.tikiAnimAccumulator;
+    PERF_RUNTIME.tikiAnimAccumulator=0;
+    updateTikiNPCAnimations(s);
+  }
+
+  if(MAX_PERF.visibility>=MAX_PERF.visibilityStep){
+    MAX_PERF.visibility=0;
     updatePerformanceVisibility();
     optimizeFarWorldProps();
     if(typeof updateTikiVisibilityCulling==="function"){
@@ -15507,26 +15559,39 @@ function animate(){
     }
   }
 
-  if(PERF_RUNTIME.lightCacheRefreshAccumulator>=PERF_RUNTIME.lightRefreshStep){
-    PERF_RUNTIME.lightCacheRefreshAccumulator=0;
+  if(MAX_PERF.lights>=MAX_PERF.lightsStep){
+    MAX_PERF.lights=0;
     refreshPerformanceLightCache();
   }
 
-  updateCleanPlayerCamera();
-
-  // Camera info panel removed: no per-frame DOM refresh.
-
-
-  if(PERF_RUNTIME.minimapAccumulator>=PERF_RUNTIME.minimapStep){
-    PERF_RUNTIME.minimapAccumulator%=PERF_RUNTIME.minimapStep;
-    drawMinimap();
+  if(PERF_RUNTIME.minimapAccumulator>=.10){
+    PERF_RUNTIME.minimapAccumulator=0;
+    if(typeof drawMinimap==="function") drawMinimap();
   }
 
-  ui.textContent=pendingDoorTransition
-    ? "WASD = move | E = confirm door"
-    : currentTarget
-      ? "WASD = move | E = talk to " + currentTarget.name
-      : "WASD = move | stand in front of a door to enter";
+  if(PERF_RUNTIME.editorAccumulator>=.20){
+    PERF_RUNTIME.editorAccumulator=0;
+    if(typeof refreshLiveCameraEditor==="function") refreshLiveCameraEditor();
+  }
+
+  if(typeof updateTaskBarrierSmoothTurn==="function") updateTaskBarrierSmoothTurn(dt);
+
+  if(typeof updateCleanPlayerCamera==="function"){
+    updateCleanPlayerCamera();
+  }
+
+  if(typeof updatePlayerStationFloor==="function"){
+    updatePlayerStationFloor();
+  }
+
+  // HUD text does not need DOM writes every display frame.
+  if(MAX_PERF.interaction===0 && ui){
+    ui.textContent=pendingDoorTransition
+      ? "WASD = move | E = confirm door"
+      : currentTarget
+        ? "WASD = move | E = talk to " + currentTarget.name
+        : "WASD = move | stand in front of a door to enter";
+  }
 
   renderer.render(scene,camera);
 }
